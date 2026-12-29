@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스터디 플래너</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 배치: 넓은 화면에서는 세 줄 (왼쪽: D-day·과목·백업·사용 설명서 / 가운데: 주간 보기·공부 타이머·할 일 / 오른쪽: 공부 기록·통계)
+               화면이 좁아지면 오른쪽 줄이 가운데 줄 아래로 내려가요. 자세한 그림은 style.css의 '전체 배치'에 있어요.
+               휴대폰에서는 이 파일에 적힌 순서대로 한 줄로 쌓여요. -->
+    <main class="layout">
+      <!-- D-day: 가까운 날짜 순서. 항목은 app.js가 만들어요 -->
+      <section class="panel dday-panel" aria-labelledby="ddayTitle">
+        <div class="panel-header">
+          <h2 id="ddayTitle" class="panel-title">D-day</h2>
+        </div>
+        <!-- D-day마다: [D-5] [과목 색·이름 / 날짜·과목] [압정] [수정] -->
+        <ul id="ddayList" class="dday-list"></ul>
+        <p id="ddayEmpty" class="empty-text small">시험이나 수행평가 날짜를 추가하면 며칠 남았는지 보여 줘요.</p>
+        <button id="addDdayBtn" class="text-btn add-btn" type="button">+ D-day 추가</button>
+      </section>
+
+      <!-- 가운데 줄과 오른쪽 줄의 묶음: 두 줄 배치에서 공부 기록이 할 일 바로 아래에 붙게 해요 -->
+      <div class="content-col">
+      <!-- 가운데 줄: 주간 보기, 공부 타이머, 할 일을 한 묶음으로 (왼쪽 패널 높이와 상관없이 바로 붙어 있도록) -->
+      <div class="main-col">
+        <!-- 주간 보기 -->
+        <section class="calendar-panel" aria-label="주간 보기">
+          <!-- 주 이동 버튼, 연/월 입력칸, 오늘 날짜와 시각, 오늘 버튼, 라이트/다크 모드 버튼 -->
+          <div class="cal-header">
+            <div class="month-nav">
+              <button id="prevWeek" class="icon-btn" type="button" aria-label="이전 주" title="이전 주 (Shift+←)">‹</button>
+              <!-- 연도와 월은 숫자를 직접 입력할 수 있어요 (입력 후 Enter 또는 다른 곳 클릭) -->
+              <div class="month-title">
+                <input id="yearInput" class="date-input year-input" type="number" min="1900" max="2100" inputmode="numeric" aria-label="연도" title="연도를 입력하세요">
+                <span>년</span>
+                <input id="monthInput" class="date-input month-input" type="number" min="1" max="12" inputmode="numeric" aria-label="월" title="월을 입력하세요">
+                <span>월</span>
+              </div>
+              <button id="nextWeek" class="icon-btn" type="button" aria-label="다음 주" title="다음 주 (Shift+→)">›</button>
+            </div>
+            <!-- 오늘 날짜·요일 + 현재 시각 (예: 2026년 12월 26일 토요일 19:02)
+                 자리가 모자라면 연도 → 월 → 요일 → 일 순서로 숨기고, 시각은 항상 보여요 -->
+            <div id="now" class="now">
+              <span id="todayDate" class="today-date"></span>
+              <!-- 현재 시각 (24시간제 시:분). 마우스를 올리면(휴대폰은 누르면) 커지면서 초도 보여요 -->
+              <time id="clock" class="clock" tabindex="0" title="현재 시각"><span id="clockHM"></span><span id="clockSec" class="clock-sec"></span></time>
+            </div>
+            <div class="cal-actions">
+              <button id="todayBtn" class="text-btn" type="button" title="오늘로 이동 (T)">오늘</button>
+              <!-- 달/해 아이콘은 app.js가 넣어요 -->
+              <button id="themeToggle" class="icon-btn" type="button" aria-label="다크 모드로 전환" title="다크 모드로 전환"></button>
+            </div>
+          </div>
+
+          <!-- 요일 이름 줄 (일요일부터 시작) -->
+          <div class="weekdays" aria-hidden="true">
+            <div class="sun">일</div>
+            <div>월</div>
+            <div>화</div>
+            <div>수</div>
+            <div>목</div>
+            <div>금</div>
+            <div class="sat">토</div>
+          </div>
+
+          <!-- 날짜 칸 7개는 app.js가 여기에 만들어 넣습니다 -->
+          <div id="weekGrid" class="calendar-grid week"></div>
+        </section>
+
+        <!-- 공부 타이머: 과목이나 할 일을 골라 시작. 한 번에 하나만 잴 수 있고, 오늘을 보고 있을 때만 나와요 -->
+        <section id="timerPanel" class="panel timer-panel" aria-labelledby="timerTitle">
+          <div class="panel-header">
+            <h2 id="timerTitle" class="panel-title">공부 타이머</h2>
+            <!-- 타이머 방식. 재는 중에는 바꿀 수 없어요 -->
+            <div id="timerModes" class="segmented" role="group" aria-label="타이머 방식">
+              <button type="button" data-mode="normal">일반</button>
+              <button type="button" data-mode="pomodoro">뽀모도로</button>
+            </div>
+          </div>
+          <div class="timer-body">
+            <div class="timer-display">
+              <p id="timerState" class="timer-state" role="status"></p>
+              <div id="timerTime" class="timer-time">00:00</div>
+            </div>
+            <div class="timer-controls">
+              <!-- 시작하기 전: 과목·할 일 고르는 칸 / 재는 중: 무엇을 재고 있는지 -->
+              <div id="timerPicker" class="subject-picker">
+                <button class="subject-picker-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="공부할 과목이나 할 일"></button>
+                <ul class="subject-menu" role="listbox" aria-label="공부할 과목이나 할 일" hidden></ul>
+              </div>
+              <div id="timerTarget" class="timer-target" hidden></div>
+              <div class="timer-buttons">
+                <button id="timerMainBtn" class="primary-btn" type="button" title="시작 / 일시정지 (S)">시작</button>
+                <button id="timerFinishBtn" class="text-btn" type="button" hidden>끝내기</button>
+              </div>
+              <!-- 뽀모도로 시간(분): 시작하기 전에 바꿀 수 있어요 -->
+              <div id="pomodoroTimes" class="pomodoro-times" hidden>
+                <label>집중 <input id="focusMinutes" type="number" min="1" max="180" inputmode="numeric">분</label>
+                <label>휴식 <input id="breakMinutes" type="number" min="1" max="60" inputmode="numeric">분</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 선택한 날의 할 일 목록 -->
+        <section class="panel todo-panel" aria-labelledby="todoTitle">
+          <!-- [할 일] ··· [2026년 12월 26일 (토)] ··· [3/5 완료] -->
+          <div class="panel-header todo-header">
+            <h2 id="todoTitle" class="panel-title">할 일</h2>
+            <div class="todo-date">
+              <p id="todoDay" class="todo-date-text"></p>
+              <p id="todoHoliday" class="dialog-holiday"></p>
+            </div>
+            <!-- '3/5 완료' -->
+            <span id="todoCount" class="todo-count" role="status"></span>
+          </div>
+          <div id="todoProgress" class="todo-progress" role="progressbar" aria-label="완료한 할 일" aria-valuemin="0" aria-valuemax="100">
+            <div id="todoProgressBar" class="todo-progress-bar"></div>
+          </div>
+          <!-- 할 일마다: [⋮⋮ 끌어서 순서 바꾸기] [완료 체크] [과목 색] [과목·내용·메모] [타이머 시작(오늘) 또는 오늘에 추가(지난 날 못 끝낸 일)] [수정] [삭제] -->
+          <ul id="todoList" class="todo-list"></ul>
+          <p id="todoEmpty" class="empty-text">아직 할 일이 없어요. 아래 버튼을 눌러 추가해 보세요.</p>
+          <button id="addTodoBtn" class="text-btn add-btn" type="button" title="할 일 추가 (N)">+ 할 일 추가</button>
+        </section>
+
+      </div>
+
+      <!-- 오른쪽 줄: 공부 기록과 통계 -->
+      <div class="record-col">
+        <!-- 선택한 날의 공부 기록 -->
+        <section class="panel session-panel" aria-labelledby="sessionTitle">
+          <div class="panel-header">
+            <h2 id="sessionTitle" class="panel-title">공부 기록</h2>
+            <div id="sessionViews" class="segmented" role="group" aria-label="공부 기록 보기">
+              <button type="button" data-view="list">목록</button>
+              <button type="button" data-view="graph">그래프</button>
+            </div>
+          </div>
+          <!-- '12월 26일 (토)' ··· '총 2시간 30분 · 독서 40분' -->
+          <p class="stats-range session-range"><span id="sessionDay"></span><span id="sessionTotal"></span></p>
+
+          <!-- 목록 탭 -->
+          <div id="sessionListView">
+            <!-- 기록마다: [과목 색] [과목·할 일·시각] [공부 시간] [수정] [삭제] -->
+            <ul id="sessionList" class="todo-list"></ul>
+            <p id="sessionEmpty" class="empty-text">아직 공부 기록이 없어요. 타이머를 끝내면 여기에 기록돼요.</p>
+            <button id="addSessionBtn" class="text-btn add-btn" type="button">+ 공부 기록 추가</button>
+          </div>
+
+          <!-- 그래프 탭: 한 줄이 한 시간(왼쪽 0~23), 가로는 분(위쪽 0~60). app.js가 그려요 -->
+          <div id="sessionGraphView" hidden>
+            <div id="hourChart" class="hour-chart" role="img" aria-label="하루 동안 공부한 시간대 그래프. 자세한 내용은 목록 탭에 있어요."></div>
+            <p id="hourNote" class="stat-note"></p>
+          </div>
+        </section>
+
+        <!-- 통계: 선택한 날 하루, 또는 주간 보기에 보이는 주. 숫자와 막대는 app.js가 채워요 -->
+        <section class="panel stats-panel" aria-labelledby="statsTitle">
+          <div class="panel-header">
+            <h2 id="statsTitle" class="panel-title">통계</h2>
+            <div id="statsViews" class="segmented" role="group" aria-label="통계 기간">
+              <button type="button" data-view="today">오늘</button>
+              <button type="button" data-view="week">주간</button>
+            </div>
+          </div>
+          <p id="statsRange" class="stats-range"></p>
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <h3 class="stat-heading">총 공부 시간</h3>
+              <p id="statsTotal" class="stat-number"></p>
+              <p id="statsCompare" class="stat-note"></p>
+              <p id="statsRunning" class="stat-note" hidden>지금 재는 시간은 타이머를 끝내면 더해져요.</p>
+            </div>
+            <div class="stat-tile">
+              <h3 class="stat-heading">계획 달성률</h3>
+              <p id="statsRate" class="stat-number"></p>
+              <p id="statsRateNote" class="stat-note"></p>
+            </div>
+            <!-- 독서는 총 공부 시간에 넣지 않고 따로 보여 줘요. 책 아이콘은 app.js가 넣어요 -->
+            <div class="stat-tile stat-reading">
+              <h3 class="stat-heading"><span id="statsReadingMark"></span>독서 시간</h3>
+              <p id="statsReading" class="stat-number"></p>
+              <p id="statsReadingRunning" class="stat-note" hidden>지금 재는 시간은 타이머를 끝내면 더해져요.</p>
+            </div>
+            <div class="stat-block">
+              <h3 class="stat-heading">과목별 공부 시간</h3>
+              <ul id="statsSubjects" class="stat-subjects"></ul>
+              <p id="statsSubjectEmpty" class="empty-text">이 주에는 공부 기록이 없어요.</p>
+            </div>
+            <div id="statsWeekdays" class="stat-block">
+              <h3 class="stat-heading">요일별 공부 시간</h3>
+              <ul id="statsDays" class="stat-days"></ul>
+              <h3 class="stat-heading">요일별 독서 시간</h3>
+              <ul id="statsReadingDays" class="stat-days reading"></ul>
+              <h3 class="stat-heading">요일별 계획 달성률</h3>
+              <ul id="statsRates" class="stat-days"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+      </div>
+
+      <!-- 과목 -->
+      <section class="panel subject-panel" aria-labelledby="subjectTitle">
+        <div class="panel-header">
+          <h2 id="subjectTitle" class="panel-title">과목</h2>
+        </div>
+        <!-- 과목마다: [⋮⋮ 끌어서 순서 바꾸기] [색] [이름] [수정] -->
+        <ul id="subjectList" class="legend-list subject-list"></ul>
+        <p id="subjectEmpty" class="empty-text small">아직 과목이 없어요. 공부하는 과목을 추가해 보세요.</p>
+        <button id="addSubjectBtn" class="text-btn add-btn" type="button">+ 과목 추가</button>
+      </section>
+
+      <!-- 백업: 글자 한 줄(백업 코드)로 복사/붙여넣기, 또는 JSON 파일로 내보내기/가져오기 -->
+      <section class="panel backup-panel" aria-labelledby="backupTitle">
+        <h2 id="backupTitle" class="panel-title">백업</h2>
+        <p class="backup-hint">할 일과 공부 기록, D-day는 이 브라우저에만 저장돼요. 다른 기기로 옮기려면 코드를 복사해서 그 기기의 플래너에 붙여 넣으세요.</p>
+        <div class="backup-actions">
+          <span class="backup-row-label" id="backupCodeLabel">코드</span>
+          <button id="copyCodeBtn" class="text-btn" type="button" aria-describedby="backupCodeLabel">복사</button>
+          <button id="pasteCodeBtn" class="text-btn" type="button" aria-describedby="backupCodeLabel">붙여넣기</button>
+          <span class="backup-row-label" id="backupFileLabel">파일</span>
+          <button id="exportBtn" class="text-btn" type="button" aria-describedby="backupFileLabel">내보내기</button>
+          <button id="importBtn" class="text-btn" type="button" aria-describedby="backupFileLabel">가져오기</button>
+        </div>
+        <!-- 파일 고르는 창을 띄우기 위한 숨은 입력칸 ('가져오기' 버튼이 대신 눌러 줘요) -->
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </section>
+
+      <!-- 사용 설명서: 칸 전체가 링크예요. 같은 폴더의 '사용 설명서.html'을 새 탭으로 열어요. -->
+      <a class="panel manual-panel" href="사용%20설명서.html" target="_blank" rel="noopener">
+        <!-- 펼친 책 그림 -->
+        <svg class="manual-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/>
+          <path d="M12 6.5v13"/>
+        </svg>
+        <span class="manual-text">
+          <span class="manual-title">사용 설명서</span>
+          <span class="manual-desc">기능별 사용법을 새 탭에서 봐요</span>
+        </span>
+        <span class="manual-arrow" aria-hidden="true">↗</span>
+      </a>
+    </main>
+  </div>
+
+  <!-- 할 일이나 공부 기록, D-day를 삭제하거나 못 한 일을 오늘에 추가한 뒤 약 5초 동안 뜨는 되돌리기 알림 -->
+  <div id="undoToast" class="undo-toast" role="status" hidden>
+    <span id="undoText"></span>
+    <button id="undoBtn" class="undo-btn" type="button" title="되돌리기 (Ctrl+Z)">되돌리기</button>
+  </div>
+
+  <!-- 잠깐 떴다가 사라지는 안내 알림 (예: '12월 27일 (일)로 옮겼어요', '백업 코드를 복사했어요') -->
+  <div id="infoToast" class="undo-toast info-toast" role="status" hidden></div>
+
+  <!-- 백업 코드 창
+       - 붙여넣기: 다른 기기에서 복사한 코드를 붙여 넣고 '가져오기'
+       - 보기: 자동 복사가 막혔을 때 코드를 보여 주고 직접 복사하게 해요 -->
+  <dialog id="codeDialog" class="dialog" aria-labelledby="codeDialogTitle">
+    <form id="codeForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="codeDialogTitle" class="dialog-title">백업 코드 붙여넣기</h2>
+      </div>
+      <p id="codeDialogHint" class="field-note"></p>
+      <textarea id="codeText" class="code-text" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="백업 코드"></textarea>
+      <p id="codeError" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="codeCancel" class="text-btn" type="button">취소</button>
+        <button id="codeSubmit" class="primary-btn" type="submit">가져오기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 뽀모도로의 집중·휴식 시간이 끝났을 때 화면 위쪽에 뜨는 알림 (다음 단계를 시작하거나 ×로 닫을 때까지 떠 있어요) -->
+  <div id="timerAlert" class="undo-toast timer-alert" role="alert" hidden>
+    <span id="timerAlertText"></span>
+    <button id="timerAlertNext" class="undo-btn" type="button"></button>
+    <button id="timerAlertClose" class="undo-btn timer-alert-close" type="button" aria-label="알림 닫기" title="알림 닫기">×</button>
+  </div>
+
+  <!-- 3시간 넘게 잰 타이머를 끝낼 때 실제 공부 시간을 확인하는 창 -->
+  <dialog id="longDialog" class="dialog" aria-labelledby="longTitle">
+    <form id="longForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="longTitle" class="dialog-title">공부 시간 확인</h2>
+      </div>
+      <p id="longText" class="field-note"></p>
+      <div class="field">
+        <span class="field-label">실제 공부 시간</span>
+        <div class="duration-row">
+          <label><input id="longHours" type="number" min="0" max="24" inputmode="numeric">시간</label>
+          <label><input id="longMinutes" type="number" min="0" max="59" inputmode="numeric">분</label>
+        </div>
+      </div>
+      <p id="longError" class="form-error" role="alert"></p>
+      <p class="field-note">취소하면 타이머가 계속 돌아가요.</p>
+      <div class="dialog-actions">
+        <button id="longCancel" class="text-btn" type="button">취소</button>
+        <button class="primary-btn" type="submit">기록하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 공부 기록 추가/수정 창 -->
+  <dialog id="sessionDialog" class="dialog" aria-labelledby="sessionDialogTitle">
+    <form id="sessionForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="sessionDialogTitle" class="dialog-title">공부 기록 추가</h2>
+      </div>
+
+      <label class="field">
+        <span class="field-label">날짜</span>
+        <input id="sessionDate" type="date" min="1900-01-01" max="2100-12-31">
+      </label>
+
+      <div class="field">
+        <span id="sessionPickerLabel" class="field-label">과목 또는 할 일</span>
+        <div id="sessionPicker" class="subject-picker">
+          <button id="sessionTarget" class="subject-picker-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sessionPickerLabel sessionTarget"></button>
+          <ul class="subject-menu" role="listbox" aria-labelledby="sessionPickerLabel" hidden></ul>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">시작 시각</span>
+        <input id="sessionStart" type="time">
+      </label>
+
+      <div class="field">
+        <span class="field-label">공부 시간</span>
+        <div class="duration-row">
+          <label><input id="sessionHours" type="number" min="0" max="24" inputmode="numeric">시간</label>
+          <label><input id="sessionMinutes" type="number" min="0" max="59" inputmode="numeric">분</label>
+        </div>
+      </div>
+
+      <p id="sessionError" class="form-error" role="alert"></p>
+
+      <div class="dialog-actions">
+        <button id="sessionCancel" class="text-btn" type="button">취소</button>
+        <button id="sessionSave" class="primary-btn" type="submit">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 할 일 추가/수정 창 ('+ 할 일 추가' 또는 할 일의 연필 버튼으로 열려요) -->
+  <dialog id="todoDialog" class="dialog" aria-labelledby="todoDialogTitle">
+    <form id="todoForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="todoDialogTitle" class="dialog-title">할 일 추가</h2>
+      </div>
+
+      <label class="field">
+        <span class="field-label">날짜</span>
+        <input id="todoDate" type="date" min="1900-01-01" max="2100-12-31">
+      </label>
+
+      <!-- 과목 고르는 칸: 누르면 아래에 [과목 색] [이름] 목록이 펼쳐져요. 목록은 app.js가 만들어요 -->
+      <div class="field">
+        <span id="todoSubjectLabel" class="field-label">과목</span>
+        <div id="subjectPicker" class="subject-picker">
+          <button id="todoSubject" class="subject-picker-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="todoSubjectLabel todoSubject"></button>
+          <ul id="subjectMenu" class="subject-menu" role="listbox" aria-labelledby="todoSubjectLabel" hidden></ul>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">내용</span>
+        <input id="todoName" type="text" maxlength="100" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span class="field-label">메모</span>
+        <textarea id="todoMemo" rows="3" maxlength="1000"></textarea>
+      </label>
+
+      <p id="todoError" class="form-error" role="alert"></p>
+
+      <div class="dialog-actions">
+        <button id="todoCancel" class="text-btn" type="button">취소</button>
+        <button id="todoSave" class="primary-btn" type="submit">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 과목 추가/수정 창 ('+ 과목 추가' 또는 과목 옆 '수정' 버튼으로 열려요) -->
+  <dialog id="subjectDialog" class="dialog" aria-labelledby="subjectDialogTitle">
+    <form id="subjectForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="subjectDialogTitle" class="dialog-title">과목 추가</h2>
+      </div>
+
+      <label class="field">
+        <span class="field-label">과목 이름</span>
+        <input id="subjectName" type="text" maxlength="20" autocomplete="off">
+      </label>
+
+      <div class="field">
+        <span class="field-label">과목 색</span>
+        <!-- 색 견본은 config.js의 SUBJECT_COLOR_PRESETS를 보고 app.js가 만들어요 -->
+        <div id="subjectColorOptions" class="color-options"></div>
+        <label class="color-custom">
+          <input id="subjectColor" type="color" value="#fab005">
+          <span>직접 고르기</span>
+        </label>
+      </div>
+
+      <p id="subjectError" class="form-error" role="alert"></p>
+
+      <div class="dialog-actions">
+        <button id="subjectDelete" class="text-btn danger-btn" type="button">과목 삭제</button>
+        <span class="spacer"></span>
+        <button id="subjectCancel" class="text-btn" type="button">취소</button>
+        <button class="primary-btn" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- D-day 추가/수정 창 ('+ D-day 추가' 또는 D-day의 연필 버튼으로 열려요) -->
+  <dialog id="ddayDialog" class="dialog" aria-labelledby="ddayDialogTitle">
+    <form id="ddayForm" class="dialog-inner" novalidate>
+      <div class="dialog-header">
+        <h2 id="ddayDialogTitle" class="dialog-title">D-day 추가</h2>
+      </div>
+
+      <label class="field">
+        <span class="field-label">이름</span>
+        <input id="ddayName" type="text" maxlength="50" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span class="field-label">날짜</span>
+        <input id="ddayDate" type="date" min="1900-01-01" max="2100-12-31">
+      </label>
+
+      <div class="field">
+        <span id="ddaySubjectLabel" class="field-label">과목</span>
+        <div id="ddayPicker" class="subject-picker">
+          <button id="ddaySubject" class="subject-picker-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="ddaySubjectLabel ddaySubject"></button>
+          <ul class="subject-menu" role="listbox" aria-labelledby="ddaySubjectLabel" hidden></ul>
+        </div>
+      </div>
+
+      <p id="ddayError" class="form-error" role="alert"></p>
+
+      <div class="dialog-actions">
+        <button id="ddayDelete" class="text-btn danger-btn" type="button">삭제</button>
+        <span class="spacer"></span>
+        <button id="ddayCancel" class="text-btn" type="button">취소</button>
+        <button id="ddaySave" class="primary-btn" type="submit">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 단축키 안내 창 (? 키로 열고 닫아요) -->
+  <dialog id="shortcutDialog" class="dialog shortcut-dialog" aria-labelledby="shortcutTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="shortcutTitle" class="dialog-title">단축키</h2>
+        <button id="shortcutClose" class="icon-btn" type="button" aria-label="닫기" title="닫기">×</button>
+      </div>
+      <dl class="shortcut-list">
+        <dt><kbd>S</kbd></dt>
+        <dd>타이머 시작 / 일시정지 / 다시 시작</dd>
+        <dt><kbd>N</kbd></dt>
+        <dd>할 일 추가 창 열기 <span class="shortcut-note">내용을 적고 Enter로 추가</span></dd>
+        <dt><kbd>1</kbd> ~ <kbd>9</kbd></dt>
+        <dd>위에서 그 번째 할 일 완료 체크 / 해제</dd>
+        <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt>
+        <dd>삭제나 오늘에 추가한 것 되돌리기 <span class="shortcut-note">되돌리기 알림이 떠 있는 동안</span></dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+        <dd>전날 / 다음날 선택</dd>
+        <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt>
+        <dd>이전 주 / 다음 주</dd>
+        <dt><kbd>T</kbd></dt>
+        <dd>오늘로 이동</dd>
+        <dt><kbd>D</kbd></dt>
+        <dd>라이트 / 다크 모드 바꾸기</dd>
+        <dt><kbd>?</kbd></dt>
+        <dd>이 안내 창 열기 / 닫기</dd>
+        <dt><kbd>Esc</kbd></dt>
+        <dd>열려 있는 창 닫기</dd>
+      </dl>
+      <p class="shortcut-manual">더 자세한 사용법은 <a href="사용%20설명서.html" target="_blank" rel="noopener">사용 설명서</a>에 있어요.</p>
+    </div>
+  </dialog>
+
+  <!-- 순서가 중요해요: 설정 → 공휴일 데이터 → 앱 동작 -->
+  <script src="config.js"></script>
+  <script src="holidays.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

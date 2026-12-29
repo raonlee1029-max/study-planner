@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스터디 플래너 사용 설명서</title>
+  <style>
+    /* 플래너와 같은 색 (라이트: 아이보리, 다크: 어두운 회색) */
+    :root {
+      --bg: #e9e6dc;
+      --surface: #f8f5ec;
+      --surface-muted: #eeeae0;
+      --border: #dedacd;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --accent: #4f46e5;
+      --sun: #dc2626;
+      --warn-soft: #fdecec;
+      --tip-soft: color-mix(in srgb, #4f46e5 10%, transparent);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111318; --surface: #1a1d24; --surface-muted: #15171d; --border: #2a2e37;
+        --text: #e5e7eb; --text-muted: #9ca3af; --accent: #818cf8; --sun: #f87171;
+        --warn-soft: rgba(248, 113, 113, 0.12); --tip-soft: rgba(129, 140, 248, 0.12);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #111318; --surface: #1a1d24; --surface-muted: #15171d; --border: #2a2e37;
+      --text: #e5e7eb; --text-muted: #9ca3af; --accent: #818cf8; --sun: #f87171;
+      --warn-soft: rgba(248, 113, 113, 0.12); --tip-soft: rgba(129, 140, 248, 0.12);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+      line-height: 1.7;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .page { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0 0 4px; font-size: 1.7rem; }
+    .lead { margin: 0 0 24px; color: var(--text-muted); }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    h3 { margin: 20px 0 6px; font-size: 1rem; }
+    p { margin: 6px 0; }
+    ul, ol { margin: 6px 0; padding-left: 1.3em; }
+    li { margin: 3px 0; }
+    a { color: var(--accent); }
+
+    section {
+      margin-top: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+    }
+    section > h2:first-child { scroll-margin-top: 16px; }
+
+    /* 목차 */
+    .toc ol { columns: 2; column-gap: 24px; padding-left: 1.4em; }
+    @media (max-width: 520px) { .toc ol { columns: 1; } }
+
+    /* 버튼 이름, 키 */
+    .btn {
+      display: inline-block;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-muted);
+      font-size: 0.9em;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    kbd {
+      display: inline-block;
+      min-width: 24px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--surface-muted);
+      font-family: inherit;
+      font-size: 0.85em;
+      text-align: center;
+    }
+
+    /* 알아 두기 / 주의 상자 */
+    .tip, .warn {
+      margin: 12px 0 4px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.93rem;
+    }
+    .tip { background: var(--tip-soft); }
+    .warn { background: var(--warn-soft); }
+    .tip b:first-child, .warn b:first-child { margin-right: 4px; }
+    .warn b:first-child { color: var(--sun); }
+
+    /* 표 */
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.93rem; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.85rem; }
+    /* 표 첫 칸(짧은 이름)은 중간에서 끊기지 않게 한 줄로 */
+    td:first-child { white-space: nowrap; }
+
+    /* 순서 있는 단계 */
+    .steps { counter-reset: step; list-style: none; padding-left: 0; }
+    .steps > li { counter-increment: step; position: relative; padding-left: 34px; margin: 8px 0; }
+    .steps > li::before {
+      content: counter(step);
+      position: absolute; left: 0; top: 2px;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--accent); color: var(--surface);
+      font-size: 0.8rem; font-weight: 700; line-height: 24px; text-align: center;
+    }
+
+    .muted { color: var(--text-muted); font-size: 0.9rem; }
+    .top-link { display: inline-block; margin-top: 10px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>스터디 플래너 사용 설명서</h1>
+    <p class="lead">한 주를 한눈에 보면서 날마다 공부할 일을 적고 체크하는 플래너예요.</p>
+
+    <section class="toc" id="top" aria-labelledby="tocTitle">
+      <h2 id="tocTitle">목차</h2>
+      <ol>
+        <li><a href="#start">처음 시작하기</a></li>
+        <li><a href="#screen">화면 둘러보기</a></li>
+        <li><a href="#week">날짜 고르기와 주간 보기</a></li>
+        <li><a href="#todos">할 일 적고 체크하기</a></li>
+        <li><a href="#timer">공부 타이머와 기록</a></li>
+        <li><a href="#stats">통계 보기</a></li>
+        <li><a href="#dday">D-day</a></li>
+        <li><a href="#subjects">과목 관리</a></li>
+        <li><a href="#backup">백업과 다른 기기로 옮기기</a></li>
+        <li><a href="#keys">키보드 단축키</a></li>
+        <li><a href="#caution">꼭 알아 둘 점</a></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="start">
+      <h2 id="start">1. 처음 시작하기</h2>
+      <p>플래너 폴더의 <b>index.html</b>을 더블클릭하면 브라우저에서 열려요. 인터넷이나 설치는 필요 없어요.</p>
+      <p>처음에는 과목이 비어 있어요. 과목 칸의 <span class="btn">+ 과목 추가</span>로 공부하는 과목을 먼저 등록하면 편해요. <a href="#subjects">(과목 관리)</a></p>
+      <p>그다음 날짜를 고르고 그날 할 일을 적으면 돼요. <a href="#todos">(할 일 적고 체크하기)</a></p>
+    </section>
+
+    <section aria-labelledby="screen">
+      <h2 id="screen">2. 화면 둘러보기</h2>
+      <table>
+        <tr><th>위치</th><th>하는 일</th></tr>
+        <tr><td>맨 위 줄</td><td>
+          <span class="btn">‹</span> <span class="btn">›</span> 이전 주·다음 주 /
+          연도·월 숫자를 직접 고쳐서 이동 /
+          가운데에 오늘 날짜와 현재 시각 /
+          <span class="btn">오늘</span> 오늘로 돌아오기 /
+          달·해 = 라이트·다크 모드
+        </td></tr>
+        <tr><td>주간 보기</td><td>일요일부터 토요일까지 한 주를 보여 줘요. 토요일은 파랑, 일요일·공휴일은 빨강, 지난 날짜는 회색이에요. 오늘은 숫자에 동그라미가 칠해져요. 날짜마다 할 일 막대와 완료 개수도 보여요. <a href="#week">(날짜 고르기와 주간 보기)</a></td></tr>
+        <tr><td>공부 타이머</td><td>과목이나 할 일을 골라 공부 시간을 재요. 주간 보기에서 <b>오늘</b>을 골랐을 때만 나와요. <a href="#timer">(공부 타이머와 기록)</a></td></tr>
+        <tr><td>할 일 목록</td><td>주간 보기에서 고른 날의 할 일을 적고 체크해요. 완료한 개수와 진행 막대도 보여요. 지난 날에 못 끝낸 일은 <a href="#missed">오늘 할 일로 추가</a>할 수 있어요.</td></tr>
+        <tr><td>공부 기록</td><td>고른 날의 총 공부 시간과 기록이 나와요. 목록과 그래프 중에 골라 볼 수 있어요. <a href="#sessions">(공부 기록)</a></td></tr>
+        <tr><td>통계</td><td>고른 날이나 보고 있는 주의 공부 시간과 계획 달성률을 보여 줘요. <a href="#stats">(통계 보기)</a></td></tr>
+        <tr><td>D-day</td><td>시험이나 수행평가까지 며칠 남았는지 보여 줘요. <a href="#dday">(D-day)</a></td></tr>
+        <tr><td>과목</td><td>과목과 색을 관리해요.</td></tr>
+        <tr><td>백업</td><td>할 일, 과목, 공부 기록, D-day를 코드나 파일로 저장하고 다른 기기로 옮겨요. <a href="#backup">(백업)</a></td></tr>
+        <tr><td>사용 설명서</td><td>누르면 이 설명서가 새 탭으로 열려요. (단축키 안내 창에서도 열 수 있어요.)</td></tr>
+      </table>
+      <p class="muted">넓은 화면에서는 왼쪽에 D-day·과목·백업·사용 설명서, 가운데에 주간 보기·공부 타이머·할 일, 오른쪽에 공부 기록·통계가 있어요. 창을 좁혀도 세 줄이 함께 좁아지면서 그대로 있어요. 창이 아주 좁으면 한 줄로 쌓여요. 휴대폰에서는 D-day → 주간 보기 → 공부 타이머 → 할 일 → 공부 기록 → 통계 → 과목 → 백업 → 사용 설명서 순서로 나와요.</p>
+      <div class="tip"><b>알아 두기</b>시계에 마우스를 올리면(휴대폰은 누르면) 커지면서 초까지 보여요.</div>
+    </section>
+
+    <section aria-labelledby="week">
+      <h2 id="week">3. 날짜 고르기와 주간 보기</h2>
+
+      <h3>날짜와 주 옮기기</h3>
+      <ul>
+        <li><b>날짜 고르기</b>: 주간 보기의 날짜를 누르면 테두리가 생기고, 아래 할 일 목록이 그날로 바뀌어요.</li>
+        <li><b>주 이동</b>: <span class="btn">‹</span> <span class="btn">›</span>를 누르면 한 주씩 넘어가고, 같은 요일이 골라져요.</li>
+        <li><b>먼 날짜로 가기</b>: 위쪽의 연도나 월 숫자를 고치고 <kbd>Enter</kbd>를 누르면 그 달 1일로 가요.</li>
+        <li><b>오늘로 돌아오기</b>: <span class="btn">오늘</span>을 눌러요.</li>
+      </ul>
+      <p class="muted">한 주가 두 달에 걸치면 위쪽의 연·월은 고른 날을 따라가요. 매달 1일은 1/1처럼 달도 함께 적혀요.</p>
+      <p class="muted">오늘을 보고 있을 때 자정이 지나면 새 오늘로 저절로 옮겨 가요. 다른 날을 보고 있었거나 창에 무언가 적고 있었다면 그 날짜와 내용은 그대로예요.</p>
+
+      <h3>날짜 칸 읽는 법</h3>
+      <ul>
+        <li><b>색 막대</b>: 그날의 할 일이에요. 색은 과목 색이고, 과목이 없으면 회색이에요. 순서는 아래 할 일 목록과 같아요.</li>
+        <li><b>흐린 막대</b>: 완료한 일이에요. 취소선도 생겨요.</li>
+        <li><b>+N개</b>: 막대는 5개까지 보여요. 할 일이 더 있으면 칸 왼쪽 아래에 몇 개가 더 있는지 나와요. 날짜를 누르면 아래에서 모두 볼 수 있어요.</li>
+        <li><b>3/5</b>: 칸 오른쪽 아래의 숫자예요. 할 일 5개 중 3개를 완료했다는 뜻이에요.</li>
+        <li><b>연초록 칸과 ✓</b>: 그날 할 일을 모두 끝냈다는 표시예요. 할 일을 새로 추가하거나 체크를 풀면 사라져요.</li>
+      </ul>
+      <p class="muted">막대의 글자가 잘리면 마우스를 올려 보세요. 과목과 전체 내용이 나와요.</p>
+    </section>
+
+    <section aria-labelledby="todos">
+      <h2 id="todos">4. 할 일 적고 체크하기</h2>
+      <p>주간 보기에서 날짜를 고르면 그날의 할 일이 아래에 나와요.</p>
+
+      <h3>추가하기</h3>
+      <ol class="steps">
+        <li>할 일 목록 맨 아래의 <span class="btn">+ 할 일 추가</span>를 누르면 창이 떠요. 날짜는 보고 있던 날로 맞춰져 있어요.</li>
+        <li><b>과목</b> 칸을 누르면 과목 색과 이름이 목록으로 나와요. 과목이 없는 일은 <b>과목 없음</b>으로 두면 되고, 회색으로 표시돼요.</li>
+        <li>책 읽기는 목록 맨 아래의 <b>독서</b>를 골라요. 과목 색 대신 책 아이콘이 붙고, 걸린 시간은 공부 시간과 <b>따로</b> 세요. 독서는 처음부터 있어서 과목 칸에는 나오지 않아요.</li>
+        <li><b>내용</b>에 할 일을 적고 <kbd>Enter</kbd>를 누르거나 <span class="btn">추가</span>를 눌러요. 100자까지 적을 수 있고, 메모는 안 적어도 돼요.</li>
+      </ol>
+      <p>다음에 추가할 때는 방금 고른 과목이 미리 골라져 있어요.</p>
+
+      <h3>완료 체크하기</h3>
+      <p>네모 칸을 누르면 완료예요. 자리는 그대로 두고 흐려지면서 취소선이 생겨요. 다시 누르면 풀려요. 위쪽의 <b>3/5 완료</b>와 막대로 그날 얼마나 했는지 볼 수 있어요.</p>
+
+      <h3>할 일마다 공부한 시간</h3>
+      <p>공부 기록이 있는 할 일에는 내용 위에 <b>영어 · 1시간 9분</b>처럼 지금까지 공부한 시간이 작게 나와요. 여러 날에 나눠 했어도 모두 더해요. 공부 기록을 추가하거나 고치거나 지우면 바로 바뀌고, 기록이 없으면 나오지 않아요.</p>
+      <p class="muted">그 할 일을 골라서 잰 시간만 더해요. 지금 재고 있는 시간은 타이머를 끝내야 들어가요. 못 한 일을 오늘 할 일로 추가하면 원래 할 일과 따로 세요.</p>
+
+      <h3>수정·삭제·순서 바꾸기</h3>
+      <ul>
+        <li><b>수정</b>: 연필 버튼을 누르면 날짜, 과목, 내용, 메모를 고칠 수 있어요. 내용이나 과목을 바꾸면 그 할 일로 잰 공부 기록과 통계도 함께 바뀌어요.</li>
+        <li><b>다른 날로 옮기기</b>: 수정 창에서 날짜를 바꾸면 그날 목록의 맨 아래로 가요. 보고 있던 날은 그대로예요.</li>
+        <li><b>삭제</b>: × 버튼을 누르면 바로 지워져요. 화면 아래에 알림이 뜨는 <b>5초 안에</b> <b>되돌리기</b>를 누르면 다시 살아나요.</li>
+        <li><b>순서</b>: 왼쪽의 ⋮⋮ 손잡이를 위아래로 끌어서 바꿔요. 키보드로는 손잡이에서 <kbd>↑</kbd> <kbd>↓</kbd>를 눌러요.</li>
+        <li><b>긴 메모</b>: 3줄까지만 보여요. <b>더 보기</b>를 누르면 모두 보여요.</li>
+      </ul>
+      <div class="warn"><b>주의</b>할 일을 여러 개 이어서 지우면 <b>마지막에 지운 것만</b> 되돌릴 수 있어요.</div>
+
+      <h3 id="missed">지난 날 못 한 일을 오늘 할 일로 추가하기</h3>
+      <ol class="steps">
+        <li>주간 보기에서 못 끝낸 일이 있는 <b>지난 날</b>을 골라요. 얼마나 오래된 날이든 괜찮아요.</li>
+        <li>다시 할 일의 연필(수정) 버튼 왼쪽에 있는 <b>달력에 화살표(→)가 그려진 버튼</b>을 눌러요.</li>
+        <li>그 일이 오늘 목록 맨 아래에 새로 생겨요. 보고 있던 날은 그대로예요. 잘못 눌렀으면 5초 안에 <b>되돌리기</b>를 눌러요.</li>
+      </ol>
+      <ul>
+        <li>버튼은 지난 날의 <b>못 끝낸 일</b>에만 있어요. 완료한 일, 오늘과 앞으로 할 일에는 없어요.</li>
+        <li>옮기는 것이 아니라 <b>복사</b>예요. 지난 날의 할 일과 완료 개수, 그날의 달성률은 그대로 남아요.</li>
+        <li>과목, 내용, 메모만 복사돼요. 예전에 잰 공부 기록은 원래 할 일에 남아요.</li>
+        <li>추가한 일이 아직 안 끝난 채 오늘 목록에 있으면, 버튼을 또 눌러도 두 번 추가되지 않아요.</li>
+      </ul>
+      <p class="muted">복사하지 않고 날짜만 옮기고 싶으면 수정 창에서 날짜를 바꿔 주세요.</p>
+    </section>
+
+    <section aria-labelledby="timer">
+      <h2 id="timer">5. 공부 타이머와 기록</h2>
+
+      <h3>공부 시간 재기</h3>
+      <ol class="steps">
+        <li>타이머 칸에서 오늘의 <b>할 일</b>이나 <b>과목</b>, <b>독서</b>를 골라요. 할 일이 목록 맨 위에 나오고, 할 일을 고르면 과목도 따라와요. 안 골라도 돼요.</li>
+        <li><span class="btn">시작</span>을 눌러요. 쉴 때는 <span class="btn">일시정지</span>, 이어서 할 때는 <span class="btn">다시 시작</span>이에요.</li>
+        <li>다 했으면 <span class="btn">끝내기</span>를 눌러요. 일시정지한 시간을 뺀 공부 시간이 기록돼요.</li>
+      </ol>
+      <p>할 일 줄의 <b>▶</b> 버튼을 누르면 그 할 일로 바로 시작해요. 타이머는 한 번에 하나만 쓸 수 있어요.</p>
+      <p>타이머와 ▶ 버튼은 <b>오늘</b>을 골랐을 때만 보여요. 재는 중에 다른 날을 보면 타이머가 숨지만 시간은 계속 흘러요. 오늘로 돌아오면 다시 보여요.</p>
+      <p>재는 동안에는 브라우저 <b>탭 제목</b>에도 <b>12:34 · 단어 OT</b>처럼 시간과 할 일(없으면 과목) 이름이 나와요. 그래서 다른 탭을 보면서도 확인할 수 있어요. 뽀모도로는 남은 시간이 나오고, 일시정지하면 앞에 ⏸가 붙어요.</p>
+
+      <h3>일반과 뽀모도로</h3>
+      <ul>
+        <li><b>일반</b>: 0부터 시간이 올라가요. 3시간이 넘으면 끝낼 때 실제 공부 시간을 고칠 수 있어요.</li>
+        <li><b>뽀모도로</b>: 집중 25분과 휴식 5분을 번갈아 해요. 시작하기 전에 시간을 바꿀 수 있어요. (집중 180분, 휴식 60분까지)</li>
+        <li>뽀모도로의 시간이 끝나면 소리, 화면 위쪽 알림, 탭 제목으로 알려 줘요. 다음 단계는 버튼을 눌러야 시작돼요.</li>
+        <li>집중이 끝나면 저절로 기록되고, 휴식 시간은 기록하지 않아요.</li>
+      </ul>
+      <div class="tip"><b>알아 두기</b>새로고침하거나 창을 닫아도 타이머는 이어져요. 다만 창이 닫혀 있으면 소리는 나지 않아요.</div>
+
+      <h3 id="sessions">공부 기록</h3>
+      <p>고른 날의 총 공부 시간과 기록이 나와요. 칸 오른쪽 위에서 <span class="btn">목록</span>과 <span class="btn">그래프</span>를 골라요. 마지막에 고른 탭은 다음에 열 때도 그대로예요.</p>
+      <p><b>목록</b>에서는 기록을 하나씩 보고 고쳐요.</p>
+      <ul>
+        <li><b>직접 추가</b>: 타이머를 안 켰을 때는 <span class="btn">+ 공부 기록 추가</span>로 시작 시각과 공부 시간을 적어요. 끝나는 시각이 지금보다 뒤면 저장되지 않아요.</li>
+        <li><b>시간이 겹칠 때</b>: 추가하거나 고친 시간이 다른 기록과 겹치면 어떤 기록인지 알려 주고, 그래도 저장할지 물어봐요. 일시정지한 시간은 겹친 것으로 보지 않아요.</li>
+        <li><b>수정·삭제</b>: 연필과 × 버튼을 써요. 삭제는 5초 안에 되돌릴 수 있어요.</li>
+        <li>1분이 안 되면 기록하지 않아요. 자정을 넘기면 시작한 날의 기록이 돼요.</li>
+        <li>할 일이나 과목을 지워도 공부 기록은 남아요.</li>
+        <li>독서 기록에는 책 아이콘이 붙어요. 위쪽의 총 시간에는 넣지 않고 <b>총 2시간 · 독서 40분</b>처럼 따로 적어요.</li>
+      </ul>
+      <p><b>그래프</b>에서는 하루 중 언제 공부했는지 한눈에 봐요.</p>
+      <ul>
+        <li>한 줄이 한 시간이에요. 왼쪽 숫자는 시(0~23), 위쪽 숫자는 분(0~60)이에요. 9시 20분에 시작했다면 9번 줄의 20에서 막대가 시작돼요. <b>am</b>은 오전, <b>pm</b>은 오후가 시작되는 줄이에요.</li>
+        <li>막대 색은 과목 색이에요. 과목이 없거나 삭제한 과목이면 회색이에요. 막대가 길면 안에 할 일이나 과목 이름이 나와요. 독서는 책 아이콘이 붙은 반투명한 회색 막대예요.</li>
+        <li>막대에 마우스를 올리면 할 일, 과목, 시각, 실제로 공부한 시간이 나와요.</li>
+        <li><b>일시정지한 시간은 비어 있어요.</b> 이 기능이 생기기 전의 기록은 언제 멈췄는지 알 수 없어서 끝까지 이어서 칠해져요.</li>
+        <li>시간이 겹치는 기록은 한 줄을 위아래로 나눠서 보여 줘요. 자정을 넘긴 기록은 24시까지만 그려요.</li>
+        <li>지금 재고 있는 시간은 타이머를 끝내야 그래프에 나와요.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="stats">
+      <h2 id="stats">6. 통계 보기</h2>
+      <p>통계 칸 오른쪽 위에서 <span class="btn">오늘</span>과 <span class="btn">주간</span>을 골라요. 다른 날을 고르면 <span class="btn">오늘</span>이 <span class="btn">하루</span>로 바뀌어요. 마지막에 고른 탭은 다음에 열 때도 그대로예요.</p>
+
+      <h3>오늘(하루)</h3>
+      <p>주간 보기에서 고른 날의 총 공부 시간, 계획 달성률, 독서 시간, 과목별 공부 시간이 나와요. 총 공부 시간은 <b>전날 하루 전체</b>와 비교해요.</p>
+
+      <h3>주간</h3>
+      <p><b>주간 보기에 보이는 주</b>를 계산해요. 주를 옮기면 통계도 같이 바뀌어요.</p>
+      <ul>
+        <li><b>총 공부 시간</b>: 그 주의 공부 기록을 모두 더한 시간이에요. 아래에는 지난주보다 얼마나 더 했는지, 덜 했는지 나와요.</li>
+        <li><b>독서 시간</b>: 그 주에 독서한 시간을 모두 더한 시간이에요. 총 공부 시간과 과목별 공부 시간에는 들어가지 않아요. 아래쪽 <b>요일별 독서 시간</b>에서 날마다 얼마나 읽었는지 볼 수 있어요.</li>
+        <li><b>과목별 공부 시간</b>: 많이 한 과목부터 시간이 나와요. 삭제한 과목과 과목 없는 기록은 회색이에요.</li>
+        <li><b>요일별 공부 시간</b>: 막대가 길수록 많이 한 날이에요. 막대는 그날 공부한 <b>과목 색</b>으로 나뉘고, 넓게 칠해진 과목일수록 많이 한 거예요. 마우스를 올리면 과목마다 시간과 비율(%)이 나와요. 오늘은 요일에 밑줄이 있어요.</li>
+        <li><b>계획 달성률</b>: 그 주의 할 일 가운데 완료한 비율이에요. 독서 할 일도 함께 세요. 아직 오지 않은 날의 할 일도 함께 세요. 할 일이 없는 날은 <b>-</b>로 나와요.</li>
+      </ul>
+      <div class="tip"><b>알아 두기</b>이번 주는 아직 끝나지 않았으니 지난주의 <b>같은 요일까지</b>와 비교해요. 수요일이면 지난주 일요일~수요일과 비교하는 식이에요. 지나간 주는 그 전주 전체와 비교해요.</div>
+      <p class="muted">지금 재고 있는 시간은 타이머를 끝내야 통계에 들어가요.</p>
+    </section>
+
+    <section aria-labelledby="dday">
+      <h2 id="dday">7. D-day</h2>
+      <ul>
+        <li><b>추가</b>: <span class="btn">+ D-day 추가</span>를 누르고 이름과 날짜를 적어요. 과목은 안 골라도 돼요.</li>
+        <li><b>이동</b>: D-day를 누르면 주간 보기가 그 날짜로 가요.</li>
+        <li><b>맨 위에 고정</b>: 압정을 누르면 날짜와 상관없이 맨 위에 있어요. 여러 개면 먼저 고정한 것이 위예요. 다시 누르면 풀려요.</li>
+        <li><b>수정·삭제</b>: 연필을 누르면 고칠 수 있어요. 삭제 버튼도 그 창에 있고, 5초 안에 되돌릴 수 있어요.</li>
+      </ul>
+      <table>
+        <tr><th>표시</th><th>뜻</th></tr>
+        <tr><td>D-5</td><td>5일 남았어요. 7일 남았을 때부터 빨간색이에요.</td></tr>
+        <tr><td>D-DAY</td><td>오늘이에요. 빨간색이에요.</td></tr>
+        <tr><td>D+3</td><td>3일 지났어요. 회색으로 맨 아래에 있고, 지울 때까지 남아 있어요.</td></tr>
+      </table>
+      <p class="muted">순서는 고정한 것 → 가까운 날짜 → 지난 날짜예요. 달력 앱의 D-day와는 따로 저장돼요.</p>
+    </section>
+
+    <section aria-labelledby="subjects">
+      <h2 id="subjects">8. 과목 관리</h2>
+      <ul>
+        <li><b>추가</b>: <span class="btn">+ 과목 추가</span> → 이름과 색 고르기 → <span class="btn">저장</span>. 이름은 20자까지이고, 같은 이름은 두 번 만들 수 없어요.</li>
+        <li><b>색</b>: 준비된 12색 중에서 누르거나, <b>직접 고르기</b>로 원하는 색을 만들어요. 새 과목에는 아직 쓰지 않은 색이 미리 골라져 있어요.</li>
+        <li><b>수정</b>: 과목 옆 <span class="btn">수정</span>으로 이름과 색을 바꿔요. 이미 적어 둔 할 일, 공부 기록, D-day의 과목 이름과 색도 함께 바뀌어요.</li>
+        <li><b>삭제</b>: 수정 창의 <span class="btn">과목 삭제</span>를 눌러요. 삭제하기 전에 한 번 물어봐요. 그 과목의 할 일, 공부 기록, D-day는 지워지지 않고 회색으로 남아요.</li>
+        <li><b>순서</b>: 과목 왼쪽의 ⋮⋮ 손잡이를 위아래로 끌어서 바꿔요. 키보드로는 손잡이에서 <kbd>↑</kbd> <kbd>↓</kbd>를 눌러요.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="backup">
+      <h2 id="backup">9. 백업과 다른 기기로 옮기기</h2>
+      <p>할 일, 과목, 공부 기록, D-day는 <b>지금 쓰는 브라우저 안에만</b> 저장돼요. 다른 기기에서 보려면 직접 옮겨야 해요. 백업 칸에는 두 가지 방법이 있어요.</p>
+      <table>
+        <tr><th></th><th>코드 (추천)</th><th>파일</th></tr>
+        <tr><td>저장</td><td><span class="btn">복사</span> → 긴 글자 한 줄이 복사돼요</td><td><span class="btn">내보내기</span> → <b>스터디 플래너 백업(날짜).json</b> 파일이 내려받아져요</td></tr>
+        <tr><td>불러오기</td><td><span class="btn">붙여넣기</span> → 코드를 붙여 넣고 <span class="btn">가져오기</span></td><td><span class="btn">가져오기</span> → 파일 고르기</td></tr>
+      </table>
+
+      <h3>코드로 다른 기기에 옮기기</h3>
+      <ol class="steps">
+        <li>지금 쓰는 기기에서 <b>코드</b>의 <span class="btn">복사</span>를 눌러요. "백업 코드를 복사했어요"가 뜨면 성공이에요.</li>
+        <li>메신저의 '나에게 보내기'나 메모 앱으로 코드를 다른 기기에 보내요.</li>
+        <li>다른 기기에서 그 코드를 복사하고, 플래너의 <b>코드</b> → <span class="btn">붙여넣기</span>에 붙여 넣은 뒤 <span class="btn">가져오기</span>를 눌러요.</li>
+        <li>확인 창에서 <b>코드를 만든 시각</b>을 확인하고 확인을 눌러요.</li>
+      </ol>
+
+      <div class="warn"><b>주의</b>가져오기는 합치기가 아니라 <b>덮어쓰기</b>예요. 그 기기에 있던 할 일, 과목, 공부 기록, D-day가 모두 백업 내용으로 바뀌고, 되돌릴 수 없어요. <b>가장 최근에 고친 기기</b>의 백업을 가져오세요.</div>
+      <ul>
+        <li>코드가 잘리거나 한 글자라도 바뀌면 알려 주고, 저장된 내용은 건드리지 않아요. 처음부터 끝까지 다시 복사해 보세요.</li>
+        <li>브라우저가 자동 복사를 막으면 코드가 담긴 창이 떠요. 그 창의 <span class="btn">복사</span>를 누르거나 직접 골라서 복사하세요.</li>
+        <li>다른 기기에도 플래너 폴더 전체가 있어야 해요. 백업은 할 일, 과목, 공부 기록, D-day, 뽀모도로 시간, 마지막에 고른 공부 기록·통계 탭을 옮겨요. 진행 중인 타이머와 라이트·다크 모드는 옮기지 않아요.</li>
+        <li>공부 기록이나 D-day가 생기기 전에 만든 백업도 읽을 수 있어요. 백업에 없는 것은 지금 있는 그대로 남아요.</li>
+        <li>달력 앱의 백업은 플래너에서 가져올 수 없어요.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="keys">
+      <h2 id="keys">10. 키보드 단축키</h2>
+      <p class="muted">컴퓨터에서만 쓸 수 있어요. 글자를 입력하는 칸에서는 동작하지 않아요. 플래너에서 <kbd>?</kbd>를 누르면 이 표를 다시 볼 수 있어요.</p>
+      <table>
+        <tr><th>키</th><th>하는 일</th></tr>
+        <tr><td><kbd>S</kbd></td><td>타이머 시작 / 일시정지 / 다시 시작 (오늘을 골랐을 때만)</td></tr>
+        <tr><td><kbd>N</kbd></td><td>할 일 추가 창 열기 (내용을 적고 <kbd>Enter</kbd>로 추가)</td></tr>
+        <tr><td><kbd>1</kbd> ~ <kbd>9</kbd></td><td>위에서 그 번째 할 일 완료 체크 / 해제</td></tr>
+        <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>삭제나 오늘에 추가한 것 되돌리기 (되돌리기 알림이 떠 있는 동안)</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>전날 / 다음날 고르기</td></tr>
+        <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>이전 주 / 다음 주</td></tr>
+        <tr><td><kbd>T</kbd></td><td>오늘로 이동</td></tr>
+        <tr><td><kbd>D</kbd></td><td>라이트 / 다크 모드</td></tr>
+        <tr><td><kbd>?</kbd></td><td>단축키 안내 창</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>열린 창 닫기</td></tr>
+      </table>
+    </section>
+
+    <section aria-labelledby="caution">
+      <h2 id="caution">11. 꼭 알아 둘 점</h2>
+      <div class="warn"><b>주의</b>적은 내용은 <b>지금 쓰는 브라우저 안에만</b> 저장돼요. 브라우저의 <b>인터넷 사용 기록 삭제</b>에서 "쿠키 및 사이트 데이터"를 지우면 함께 지워져요. 가끔 <a href="#backup">백업</a>해 두세요.</div>
+      <ul>
+        <li>크롬에서 적은 내용은 엣지 같은 다른 브라우저에서 보이지 않아요. 브라우저마다 따로 저장돼요.</li>
+        <li>공휴일은 올해 앞뒤 2년까지 보여요. 2028년 공휴일과 선거일, 임시공휴일은 미리 계산해 둔 값이라 실제와 다를 수 있어요.</li>
+      </ul>
+      <a class="top-link" href="#top">↑ 목차로</a>
+    </section>
+  </main>
+
+  <script>
+    // 플래너에서 고른 라이트/다크 모드를 이 설명서에도 똑같이 적용해요. (못 읽으면 시스템 설정을 따라요)
+    try {
+      const theme = localStorage.getItem('studyPlanner.theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch (e) {
+      // 저장소를 읽을 수 없는 환경이면 그냥 넘어가요.
+    }
+  </script>
+</body>
+</html>
